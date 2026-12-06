@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bgGrad" cx="50%" cy="42%" r="65%">
+      <stop offset="0%" stop-color="#122842"/>
+      <stop offset="100%" stop-color="#071019"/>
+    </radialGradient>
+    <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="108" fill="url(#bgGrad)"/>
+  <circle cx="256" cy="256" r="196" fill="none" stroke="url(#ringGrad)" stroke-width="10" stroke-opacity="0.45"/>
+  <circle cx="256" cy="256" r="154" fill="none" stroke="#38bdf8" stroke-width="3" stroke-dasharray="14 10" stroke-opacity="0.35"/>
+  <!-- 解剖人體中軸與胸廓意象 -->
+  <circle cx="256" cy="132" r="28" fill="#38bdf8" fill-opacity="0.28" stroke="#7dd3fc" stroke-width="6"/>
+  <path d="M204 196 C204 176, 308 176, 308 196 L296 320 C296 342, 216 342, 216 320 Z" fill="#38bdf8" fill-opacity="0.16" stroke="#38bdf8" stroke-width="6"/>
+  <!-- 心臟核心亮點 -->
+  <path d="M268 232 C268 216, 294 216, 294 236 C294 256, 268 272, 268 280 C268 272, 242 256, 242 236 C242 216, 268 216, 268 232 Z" fill="#f43f5e"/>
+  <!-- 臨床 ECG 心電圖脈衝線 -->
+  <polyline points="86,288 168,288 192,262 214,324 238,198 262,346 284,274 312,288 426,288" fill="none" stroke="#22c55e" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

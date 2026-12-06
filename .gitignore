@@ -1,0 +1,14 @@
+# 相依套件與快取目錄
+node_modules/
+.vite/
+
+# 打包輸出目錄
+dist/
+
+# 系統與編輯器暫存檔
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
+.env
+.env.local

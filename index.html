@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <meta name="description" content="以各個器官教學為核心、立體人體與多層醫療觀測艙為場景的 3D 互動解剖與即時生理耦合模擬系統，支援桌面與行動裝置觸控及 PWA 離線安裝。" />
+  <meta name="theme-color" content="#081018" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="人體器官教學" />
+
+  <title>人體生理觀測中心｜3D 器官解剖教學與即時生理模擬艙</title>
+
+  <!-- PWA Manifest 與多平台應用程式圖示 -->
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="alternate icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+
+  <!-- 字型載入 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- 標準 Import Map：支援上傳 GitHub Pages 直接以根目錄 index.html 免建置執行，亦相容 Vite 打包 -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+        "gsap": "https://esm.sh/gsap@3.12.5",
+        "tone": "https://esm.sh/tone@15.0.4"
+      }
+    }
+  </script>
+
+  <link rel="stylesheet" href="./src/style.css" />
+</head>
+<body>
+  <!-- 3D WebGL 互動舞台 -->
+  <main id="canvas-container" aria-label="3D 人體與實驗室互動場景"></main>
+
+  <!-- 3D 空間懸浮標籤層 -->
+  <div id="labels-layer"></div>
+
+  <!-- 啟動載入畫面 -->
+  <div id="boot-overlay" class="boot-overlay">
+    <div class="boot-box">
+      <div class="boot-pulse-line"></div>
+      <h1 class="boot-title">人體生理觀測中心</h1>
+      <p class="boot-desc">正在建構 3D 立體解剖幾何、多層醫療觀測艙建築、人物角色與 CellML 耦合生理運算引擎…</p>
+      <div class="boot-progress-track">
+        <div id="boot-progress-bar" class="boot-progress-bar"></div>
+      </div>
+      <div id="boot-status" class="boot-status">初始化渲染核心…</div>
+    </div>
+  </div>
+
+  <!-- 頂部控制導航列 -->
+  <header class="topbar">
+    <div class="brand-group">
+      <div class="brand-mark" aria-hidden="true">
+        <span class="brand-dot"></span>
+      </div>
+      <div class="brand-text">
+        <div class="title-line">
+          <h1 class="app-title">人體生理觀測中心</h1>
+          <span id="offline-badge" class="offline-badge hidden">離線模式</span>
+        </div>
+        <p class="app-subtitle">立體器官教學・多層生物力學觀測艙・即時生理耦合模擬</p>
+      </div>
+    </div>
+
+    <div class="scenario-bar" role="group" aria-label="全身生理狀態模擬">
+      <span class="control-caption">生理情境</span>
+      <div class="scenario-buttons" id="scenario-buttons">
+        <button type="button" class="chip-btn active" data-scenario="rest">靜息常態</button>
+        <button type="button" class="chip-btn" data-scenario="exercise">有氧運動</button>
+        <button type="button" class="chip-btn" data-scenario="deep_breath">深呼吸訓練</button>
+        <button type="button" class="chip-btn" data-scenario="digestion">餐後消化</button>
+        <button type="button" class="chip-btn" data-scenario="hypoxia">高原缺氧</button>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <button type="button" id="btn-panorama" class="primary-action-btn" title="將鏡頭平滑重置回完整實驗室與人體全景視角">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span>回到全景</span>
+      </button>
+
+      <div class="opacity-control" title="調整人體外殼與胸廓骨骼透明度">
+        <label for="shell-opacity">體表透視</label>
+        <input type="range" id="shell-opacity" min="0" max="100" value="38" />
+      </div>
+
+      <button type="button" id="btn-scanner" class="icon-toggle-btn active" title="切換環形斷層雷射掃描儀">
+        <span>斷層掃描</span>
+      </button>
+
+      <button type="button" id="btn-labels" class="icon-toggle-btn active" title="顯示或隱藏 3D 空間導引標籤">
+        <span>空間標籤</span>
+      </button>
+
+      <button type="button" id="btn-audio" class="icon-toggle-btn" title="開啟或關閉 Tone.js 心音、呼吸音與醫療監護音效">
+        <span id="audio-label">開啟音效</span>
+      </button>
+
+      <button type="button" id="btn-pwa-install" class="pwa-install-btn hidden" title="將人體生理觀測中心安裝至桌面或手機主畫面">
+        <span>安裝應用程式</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 左側導覽清單面板 -->
+  <aside id="left-dock" class="side-dock left-dock" aria-label="器官、人物與設備導覽目錄">
+    <div class="mobile-drawer-header">
+      <span class="mobile-drawer-title">導覽目錄與視角控制</span>
+      <button type="button" class="drawer-close-btn" data-close-drawer aria-label="關閉導覽抽屜">收合</button>
+    </div>
+
+    <div class="dock-tabs" role="tablist">
+      <button type="button" class="dock-tab active" data-tab="organs" role="tab">器官教學 (7)</button>
+      <button type="button" class="dock-tab" data-tab="characters" role="tab">醫療人物 (6)</button>
+      <button type="button" class="dock-tab" data-tab="equipment" role="tab">動態設備 (5)</button>
+    </div>
+
+    <div id="nav-list" class="nav-list">
+      <!-- 由 JavaScript 動態渲染清單 -->
+    </div>
+
+    <!-- 行動端專屬體表透視控制列（桌機隱藏、平板手機顯示） -->
+    <div class="mobile-opacity-row">
+      <label for="shell-opacity-mobile">人體外殼與肋骨透視度</label>
+      <input type="range" id="shell-opacity-mobile" min="0" max="100" value="38" />
+    </div>
+
+    <div class="architecture-quick-jumps">
+      <div class="quick-jump-title">觀測建築視角切換</div>
+      <div class="quick-jump-grid">
+        <button type="button" class="mini-cam-btn" data-cam="panorama">實驗艙全景</button>
+        <button type="button" class="mini-cam-btn" data-cam="torso_front">人體正視剖面</button>
+        <button type="button" class="mini-cam-btn" data-cam="deck_upper">三樓神經天橋</button>
+        <button type="button" class="mini-cam-btn" data-cam="monitor_wall">主控顯示器牆</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 右側臨床生理監視器與互動教學面板 -->
+  <aside id="right-dock" class="side-dock right-dock" aria-label="臨床生理監視器與互動教學面板">
+    <div class="mobile-drawer-header">
+      <span class="mobile-drawer-title">生理監視器與器官教學</span>
+      <button type="button" class="drawer-close-btn" data-close-drawer aria-label="關閉教學抽屜">收合</button>
+    </div>
+
+    <!-- 即時生理監視器 (ICU Multi-Parameter Monitor) -->
+    <section class="vitals-monitor" aria-label="即時生理數據監視器">
+      <div class="panel-header">
+        <div class="panel-title-wrap">
+          <span class="live-indicator"></span>
+          <h2 class="panel-title">臨床生理耦合監視器</h2>
+        </div>
+        <span id="sim-clock" class="mono-tag">模擬時間 00:00</span>
+      </div>
+
+      <div class="vitals-grid">
+        <div class="vital-box vital-ecg">
+          <div class="vital-head">
+            <span class="vital-name">心率 HR</span>
+            <span class="vital-unit">bpm</span>
+          </div>
+          <div id="val-hr" class="vital-number">72</div>
+          <div id="sub-co" class="vital-sub">心輸出 5.1 L/min</div>
+        </div>
+
+        <div class="vital-box vital-bp">
+          <div class="vital-head">
+            <span class="vital-name">動脈壓 ABP</span>
+            <span class="vital-unit">mmHg</span>
+          </div>
+          <div id="val-bp" class="vital-number">118/76</div>
+          <div id="sub-map" class="vital-sub">平均壓 90 mmHg</div>
+        </div>
+
+        <div class="vital-box vital-spo2">
+          <div class="vital-head">
+            <span class="vital-name">血氧 SpO₂</span>
+            <span class="vital-unit">%</span>
+          </div>
+          <div id="val-spo2" class="vital-number">98.4</div>
+          <div id="sub-vt" class="vital-sub">潮氣量 510 mL</div>
+        </div>
+
+        <div class="vital-box vital-resp">
+          <div class="vital-head">
+            <span class="vital-name">呼吸率 RR</span>
+            <span class="vital-unit">次/分</span>
+          </div>
+          <div id="val-rr" class="vital-number">15</div>
+          <div id="sub-gfr" class="vital-sub">腎過濾 118 mL/m</div>
+        </div>
+      </div>
+
+      <div class="waveform-wrap">
+        <canvas id="waveform-canvas" width="340" height="116"></canvas>
+        <div class="waveform-legend">
+          <span class="leg-ecg">II 心電圖</span>
+          <span class="leg-abp">動脈壓波</span>
+          <span class="leg-resp">呼吸容積</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 器官教學 / 人物對話 / 設備控制詳情區 -->
+    <section id="inspector-card" class="inspector-card" aria-live="polite">
+      <!-- 由 JavaScript 動態注入當前選中器官、人物或設備的豐富教學內容 -->
+    </section>
+  </aside>
+
+  <!-- 手機與平板直向底部快速抽屜切換列 -->
+  <nav class="mobile-bottom-bar" aria-label="行動裝置面板切換">
+    <button type="button" class="mob-nav-btn" data-drawer="left">導覽目錄</button>
+    <button type="button" class="mob-nav-btn mob-home-btn" id="btn-panorama-mobile">回到全景</button>
+    <button type="button" class="mob-nav-btn" data-drawer="right">教學與儀表板</button>
+  </nav>
+
+  <!-- 底部手勢與滑鼠操作說明及即時回饋訊息 -->
+  <div class="bottom-hud">
+    <div id="toast-banner" class="toast-banner hidden"></div>
+    <div class="gesture-hint">
+      <span class="desktop-hint">桌面操作：左鍵拖曳旋轉・滾輪縮放・右鍵平移・點擊器官／人物／設備開啟互動</span>
+      <span class="mobile-hint">觸控操作：單指拖曳旋轉・雙指捏合縮放・點選模型互動</span>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

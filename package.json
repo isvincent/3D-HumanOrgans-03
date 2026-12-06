@@ -1,0 +1,20 @@
+{
+  "name": "human-organ-observatory-3d",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "人體生理觀測中心：3D 器官互動教學與即時生理模擬系統",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build",
+    "preview": "vite preview --host"
+  },
+  "dependencies": {
+    "gsap": "^3.12.5",
+    "three": "^0.170.0",
+    "tone": "^15.0.4"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0"
+  }
+}
